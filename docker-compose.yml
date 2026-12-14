@@ -1,0 +1,67 @@
+services:
+  # Optional local LLM (OpenAI-compatible) for the AI classifier: `docker compose --profile vllm up -d`.
+  # Point the app at it in .env: AI_PROVIDER=openai, AI_MODEL=mistral-7b, OPENAI_BASE_URL=http://mistral-vllm:8000/v1,
+  # OPENAI_API_KEY=local. Needs an NVIDIA GPU and the model in your Hugging Face cache (see RUNBOOK.md).
+  mistral-vllm:
+    image: vllm/vllm-openai:latest
+    profiles: ["vllm"]
+    container_name: mail-cleaner-mistral-vllm
+    restart: unless-stopped
+    ports:
+      - "8091:8000"
+    environment:
+      - HF_HUB_OFFLINE=1
+      - TRANSFORMERS_OFFLINE=1
+      - VLLM_USE_V2_MODEL_RUNNER=0
+    volumes:
+      - "${USERPROFILE}/.cache/huggingface/hub/models--mistralai--Mistral-7B-Instruct-v0.2:/hf_model:ro"
+    command:
+      - "--model"
+      - "/hf_model/snapshots/63a8b081895390a26e140280378bc85ec8bce07a"
+      - "--served-model-name"
+      - "mistral-7b"
+      - "--quantization"
+      - "bitsandbytes"
+      - "--load-format"
+      - "bitsandbytes"
+      - "--dtype"
+      - "float16"
+      - "--max-model-len"
+      - "4096"
+      - "--max-num-seqs"
+      - "4"
+      - "--gpu-memory-utilization"
+      - "0.72"
+      - "--enforce-eager"
+      - "--port"
+      - "8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  mail-cleaner:
+    build: .
+    container_name: mail-cleaner
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - DATA_DIR=/app/data
+      - RULES_PATH=/app/config/rules.yaml
+      - CREDENTIALS_PATH=/app/data/credentials.json
+      - TOKEN_PATH=/app/data/token.json
+      - DB_PATH=/app/data/mail_cleaner.db
+      - WEB_PORT=8090
+      - OAUTH_REDIRECT_URI=http://localhost:8090/auth/callback
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

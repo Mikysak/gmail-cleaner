@@ -1,0 +1,21 @@
+# Gmail credentials & tokens (NEVER commit!)
+data/token.json
+data/credentials.json
+data/*.db
+data/*.db-wal
+data/*.db-shm
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
+
+# Runtime settings saved from the web UI (machine-specific)
+data/runtime_config.json

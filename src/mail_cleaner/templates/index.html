@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mail Cleaner — Gmail čistič a sortovač</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container { max-width: 1320px; margin: 0 auto; padding: 24px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: #1e293b; border: 1px solid var(--border);
+    }
+    .badge.ok { background: rgba(16,185,129,0.15); color: #34d399; border-color: rgba(16,185,129,0.4); }
+    .badge.warn { background: rgba(245,158,11,0.15); color: #fbbf24; border-color: rgba(245,158,11,0.4); }
+    .badge.err { background: rgba(239,68,68,0.15); color: #f87171; border-color: rgba(239,68,68,0.4); }
+
+    .grid-4 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px;
+    }
+    .grid-2 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+      margin-bottom: 20px;
+    }
+    .stat-label { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; margin-top: 4px; }
+    .stat-sub { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+
+    .wizard-steps {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 18px;
+    }
+    .step-tile {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+    }
+    .step-tile.done { border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.06); }
+    .step-tile.active { border-color: rgba(59,130,246,0.7); background: rgba(59,130,246,0.08); }
+    .step-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 700; font-size: 0.88rem; }
+    .step-desc { font-size: 0.8rem; color: var(--muted); }
+
+    .actions-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px;
+    }
+    button, .btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 8px;
+      border: 1px solid var(--border); background: #263449; color: var(--text);
+      font-size: 0.88rem; font-weight: 600; cursor: pointer; text-decoration: none;
+    }
+    button:hover, .btn:hover { filter: brightness(1.12); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .btn-green { background: var(--green); border-color: var(--green); color: #052e16; }
+    .btn-amber { background: var(--amber); border-color: var(--amber); color: #1c1917; }
+    .btn-red { background: var(--red); border-color: var(--red); color: #fff; }
+    .btn-sm { padding: 4px 9px; font-size: 0.78rem; border-radius: 6px; }
+
+    .status-box {
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px 16px; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: center;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .notice {
+      border-radius: 8px; padding: 10px 14px; font-size: 0.86rem; margin-top: 10px; display: none;
+    }
+    .notice.ok { display: block; background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7; }
+    .notice.warn { display: block; background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d; }
+    .notice.err { display: block; background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { text-align: left; padding: 10px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.76rem; font-weight: 600;
+      background: #334155;
+    }
+    .pill-trash { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .pill-archive { background: rgba(59,130,246,0.2); color: #93c5fd; }
+    .pill-protect { background: rgba(16,185,129,0.2); color: #6ee7b7; }
+    .search-row { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    input[type="text"], input[type="password"], input[type="file"], select, textarea {
+      background: var(--card-2); border: 1px solid var(--border); color: var(--text);
+      padding: 8px 12px; border-radius: 8px; font-size: 0.88rem; width: 100%;
+    }
+    label.field-label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; margin-top: 10px; }
+    .inline-form { display: inline; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    .tabs a {
+      padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+      color: var(--muted); text-decoration: none; font-size: 0.85rem;
+    }
+    .tabs a.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    details summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details summary::-webkit-details-marker { display: none; }
+    code { background: var(--card-2); padding: 2px 6px; border-radius: 4px; font-size: 0.84em; }
+    ol.guide-list { margin: 8px 0 12px 18px; padding: 0; font-size: 0.86rem; color: var(--muted); }
+    ol.guide-list li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Mail Cleaner &amp; Sorter</h1>
+      <div class="subtitle">
+        Automatický čistič a třídič pro velké Gmail schránky (40 000+ mailů)
+        {% if user_email %} · Účet: <strong>{{ user_email }}</strong>{% endif %}
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      {% if has_token %}
+        <span class="badge ok">Gmail připojen</span>
+      {% elif has_credentials %}
+        <span class="badge warn">Gmail nepřihlášen</span>
+      {% else %}
+        <span class="badge err">Chybí credentials.json</span>
+      {% endif %}
+      <span class="badge {% if ai_enabled %}ok{% else %}warn{% endif %}">
+        AI: {{ ai_provider }}{% if not ai_enabled and ai_provider != 'none' %} (chybí klíč){% endif %}
+      </span>
+      <span class="badge">Cron: {{ auto_sync_cron or 'vypnuto' }}</span>
+      <span class="badge {% if auto_clean_enabled %}err{% else %}ok{% endif %}">
+        Auto-mazání: {{ 'ZAPNUTO' if auto_clean_enabled else 'Jen Dry-Run' }}
+      </span>
+    </div>
+  </header>
+
+  <!-- Průvodce spuštěním úklidu (Checklist 1 -> 6) -->
+  <div class="card">
+    <h2 style="margin-top:0; margin-bottom:12px; font-size:1.1rem;">Průvodce spuštěním úklidu</h2>
+    <div class="wizard-steps">
+      <div class="step-tile {{ 'done' if has_credentials else 'active' }}">
+        <div>
+          <div class="step-head">
+            <span>1. OAuth credentials</span>
+            <span class="badge {{ 'ok' if has_credentials else 'warn' }}">{{ 'Hotovo' if has_credentials else 'Čeká' }}</span>
+          </div>
+          <div class="step-desc">Nahrát <code>credentials.json</code> z Google Cloud Console.</div>
+        </div>
+        <a href="#setup-panel" class="btn btn-sm" onclick="document.getElementById('setup-panel').open = true;">Nastavit níže</a>
+      </div>
+
+      <div class="step-tile {{ 'done' if has_token else ('active' if has_credentials else '') }}">
+        <div>
+          <div class="step-head">
+            <span>2. Připojit Gmail</span>
+            <span class="badge {{ 'ok' if has_token else 'warn' }}">{{ 'Hotovo' if has_token else 'Čeká' }}</span>
+          </div>
+          <div class="step-desc">{{ user_email if has_token and user_email else 'Autorizovat přístup k Gmail schránce.' }}</div>
+        </div>
+        {% if not has_token %}
+          <a href="/auth/login" class="btn btn-primary btn-sm" {% if not has_credentials %}style="pointer-events:none; opacity:0.5;"{% endif %}>Připojit Google OAuth</a>
+        {% else %}
+          <button class="btn-sm" onclick="disconnectGmail()">Odpojit účet</button>
+        {% endif %}
+      </div>
+
+      <div class="step-tile {{ 'done' if has_synced else ('active' if has_token else '') }}">
+        <div>
+          <div class="step-head">
+            <span>3. Sync 40k+ mailů</span>
+            <span class="badge {{ 'ok' if has_synced else 'warn' }}">{{ stats.total_messages }} v DB</span>
+          </div>
+          <div class="step-desc">Stáhnout hlavičky zpráv do lokální cache.</div>
+        </div>
+        <button class="btn-primary btn-sm" onclick="runTask('/api/sync', {full: 'true'})" {% if not has_token %}disabled{% endif %}>
+          Spustit kompletní sync
+        </button>
+      </div>
+
+      <div class="step-tile {{ 'done' if has_classified else ('active' if has_synced else '') }}">
+        <div>
+          <div class="step-head">
+            <span>4. Roztřídit maily</span>
+            <span class="badge {{ 'ok' if has_classified else 'warn' }}">{{ 'Hotovo' if has_classified else 'Čeká' }}</span>
+          </div>
+          <div class="step-desc">Vyhodnotit pravidly + AI ({{ ai_provider }}).</div>
+        </div>
+        <button class="btn-primary btn-sm" onclick="runTask('/api/classify', {use_ai: 'true'})" {% if not has_synced %}disabled{% endif %}>
+          Roztřídit (Pravidla + AI)
+        </button>
+      </div>
+
+      <div class="step-tile {{ 'done' if has_dry_run else ('active' if has_classified else '') }}">
+        <div>
+          <div class="step-head">
+            <span>5. Dry-Run náhled</span>
+            <span class="badge {{ 'ok' if has_dry_run else 'warn' }}">{{ 'Hotovo' if has_dry_run else 'Doporučeno' }}</span>
+          </div>
+          <div class="step-desc">Bezpečně spočítat, co půjde do Koše / Archivu.</div>
+        </div>
+        <button class="btn-amber btn-sm" onclick="runTask('/api/clean', {dry_run: 'true'})" {% if not has_classified %}disabled{% endif %}>
+          Spustit Dry-Run
+        </button>
+      </div>
+
+      <div class="step-tile {{ 'done' if has_applied else ('active' if has_dry_run else '') }}">
+        <div>
+          <div class="step-head">
+            <span>6. Ostrý úklid</span>
+            <span class="badge {{ 'ok' if has_applied else 'warn' }}">{{ 'Spuštěno' if has_applied else 'Připraveno' }}</span>
+          </div>
+          <div class="step-desc">Štítkovat, archivovat a přesunout odpad do Koše.</div>
+        </div>
+        <button class="btn-red btn-sm" onclick="confirmApply()" {% if not has_token or not has_classified %}disabled{% endif %}>
+          Aplikovat v Gmailu
+        </button>
+      </div>
+    </div>
+
+    <div class="status-box">
+      <div>
+        <strong>Stav úlohy:</strong> <span id="job-msg">{{ job.message }}</span>
+      </div>
+      <div id="job-progress" style="color:var(--muted);">
+        {% if job.running and job.progress_total > 0 %}
+          {{ job.progress_current }} / {{ job.progress_total }}
+        {% endif %}
+      </div>
+    </div>
+    <pre id="job-result" style="display:none; margin-top:12px; background:var(--card-2); padding:12px; border-radius:8px; overflow:auto; font-size:0.82rem;"></pre>
+  </div>
+
+  <!-- Nastavení Google OAuth + AI + Automatizace přímo v FE -->
+  <details class="card" id="setup-panel" {% if not has_credentials or not has_token %}open{% endif %}>
+    <summary>
+      <span>Nastavení připojení Gmailu, AI klasifikace a automatického plánovače</span>
+      <span class="badge">{{ 'Rozbaleno' if (not has_credentials or not has_token) else 'Klikni pro úpravu' }}</span>
+    </summary>
+
+    <div class="grid-2" style="margin-top:16px;">
+      <!-- Levý sloupec: Google OAuth credentials.json -->
+      <div style="background:var(--card-2); border:1px solid var(--border); border-radius:10px; padding:16px;">
+        <h3 style="margin-top:0; font-size:1rem;">Krok 1 &amp; 2: Google Cloud OAuth (<code>credentials.json</code>)</h3>
+        <ol class="guide-list">
+          <li>V <a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" style="color:#60a5fa;">Google Cloud Console</a> zapni <strong>Gmail API</strong>.</li>
+          <li>V <em>OAuth consent screen</em> přidej svůj Gmail mezi <strong>Test users</strong>.</li>
+          <li>V <em>Credentials → Create OAuth client ID</em> vyber <strong>Web application</strong> a nastav <em>Authorized redirect URI</em> na:
+            <div style="display:flex; gap:8px; align-items:center; margin-top:4px;">
+              <code id="redirect-uri-text">{{ oauth_redirect_uri }}</code>
+              <button type="button" class="btn-sm" onclick="copyRedirectUri()">Kopírovat URI</button>
+            </div>
+          </li>
+          <li>Stáhni JSON a nahraj ho níže (uloží se bezpečně do <code>./data/credentials.json</code>).</li>
+        </ol>
+
+        <form id="credentials-form" onsubmit="uploadCredentials(event)">
+          <label class="field-label">Nahrát soubor <code>credentials.json</code></label>
+          <input type="file" id="cred-file" accept=".json,application/json" />
+
+          <label class="field-label">...nebo sem vlož obsah JSON přímo</label>
+          <textarea id="cred-text" rows="4" placeholder='{"web":{"client_id":"...","client_secret":"..."}}'></textarea>
+
+          <div class="actions-bar" style="margin-top:12px; margin-bottom:0;">
+            <button type="submit" class="btn-primary">Uložit credentials.json</button>
+            {% if has_credentials and not has_token %}
+              <a class="btn btn-green" href="/auth/login">Pokračovat na Google přihlášení →</a>
+            {% elif has_token %}
+              <span class="badge ok">Připojeno jako {{ user_email or 'Gmail' }}</span>
+            {% endif %}
+          </div>
+        </form>
+        <div id="cred-notice" class="notice"></div>
+      </div>
+
+      <!-- Pravý sloupec: AI + Cron + Auto-clean -->
+      <div style="background:var(--card-2); border:1px solid var(--border); border-radius:10px; padding:16px;">
+        <h3 style="margin-top:0; font-size:1rem;">AI klasifikátor &amp; Automatický plánovač</h3>
+        <form id="settings-form" onsubmit="saveSettings(event)" autocomplete="off">
+          <label class="field-label">AI Provider (pro nejasné e-maily mimo pravidla)</label>
+          <select id="ai-provider" onchange="toggleProviderFields()" autocomplete="off">
+            <option value="none" {{ 'selected' if ai_provider == 'none' else '' }}>Vypnuto (pouze deterministická pravidla)</option>
+            <option value="ollama" {{ 'selected' if ai_provider == 'ollama' else '' }}>Lokální Ollama (zdarma, běží na PC)</option>
+            <option value="gemini" {{ 'selected' if ai_provider == 'gemini' else '' }}>Google Gemini API</option>
+            <option value="openai" {{ 'selected' if ai_provider == 'openai' else '' }}>OpenAI / kompatibilní API</option>
+          </select>
+
+          <div id="field-ollama" style="display:none;">
+            <label class="field-label">Ollama URL (z Dockeru na hostitele: <code>http://host.docker.internal:11434</code>)</label>
+            <input type="text" id="ollama-url" value="{{ ollama_base_url }}" />
+          </div>
+
+          <div id="field-gemini" style="display:none;">
+            <label class="field-label">Gemini API klíč {% if has_gemini_key %}<span class="badge ok">uložen</span>{% endif %}</label>
+            <input type="password" id="gemini-key" placeholder="{{ 'Ponech prázdné pro zachování stávajícího klíče' if has_gemini_key else 'AIza...' }}" />
+          </div>
+
+          <div id="field-openai" style="display:none;">
+            <label class="field-label">OpenAI API klíč {% if has_openai_key %}<span class="badge ok">uložen</span>{% endif %}</label>
+            <input type="password" id="openai-key" placeholder="{{ 'Ponech prázdné pro zachování stávajícího klíče' if has_openai_key else 'sk-...' }}" />
+            <label class="field-label">OpenAI Base URL</label>
+            <input type="text" id="openai-url" value="{{ openai_base_url }}" />
+          </div>
+
+          <label class="field-label">AI Model (prázdné = výchozí: <code>gemini-2.5-flash</code> / <code>gpt-4o-mini</code> / <code>llama3.1:8b</code>)</label>
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="ai-model" value="{{ ai_model }}" placeholder="např. qwen2.5:7b nebo gemini-2.5-flash" />
+            <button type="button" onclick="testAI()" style="white-space:nowrap;">Otestovat / Modely</button>
+          </div>
+          <div id="ollama-models-box" style="margin-top:8px; display:none;"></div>
+
+          <label class="field-label">Plánovač synchronizace (Cron výraz, např. <code>0 */6 * * *</code> = každých 6h, prázdné = vypnuto)</label>
+          <input type="text" id="auto-cron" value="{{ auto_sync_cron }}" />
+
+          <label style="display:flex; align-items:center; gap:8px; margin-top:12px; font-size:0.86rem; cursor:pointer;">
+            <input type="checkbox" id="auto-clean" {{ 'checked' if auto_clean_enabled else '' }} style="width:auto;" />
+            <span>Povolit automatický úklid na pozadí (jinak plánovač dělá jen bezpečný Dry-Run)</span>
+          </label>
+
+          <div class="actions-bar" style="margin-top:14px; margin-bottom:0;">
+            <button type="submit" class="btn-primary">Uložit nastavení AI &amp; plánovače</button>
+          </div>
+        </form>
+        <div id="settings-notice" class="notice"></div>
+      </div>
+    </div>
+  </details>
+
+  <!-- Statistiky -->
+  <div class="grid-4">
+    <div class="card" style="margin:0;">
+      <div class="stat-label">Zacachované maily</div>
+      <div class="stat-value" id="stat-active">{{ stats.active_messages }}</div>
+      <div class="stat-sub">Celkem {{ stats.total_mb }} MB · V Inboxu: {{ stats.inbox_messages }}</div>
+    </div>
+    <div class="card" style="margin:0;">
+      <div class="stat-label">Nepřečtené</div>
+      <div class="stat-value" id="stat-unread">{{ stats.unread_messages }}</div>
+      <div class="stat-sub">V Koši (z aplikace): {{ stats.trashed_messages }}</div>
+    </div>
+    <div class="card" style="margin:0;">
+      <div class="stat-label">Čeká na přesun do Koše</div>
+      <div class="stat-value" style="color:#f87171;" id="stat-trash">{{ stats.pending_trash }}</div>
+      <div class="stat-sub">Hromadný odpad / staré notifikace</div>
+    </div>
+    <div class="card" style="margin:0;">
+      <div class="stat-label">Čeká na štítek + archivaci</div>
+      <div class="stat-value" style="color:#60a5fa;" id="stat-archive">{{ stats.pending_archive }}</div>
+      <div class="stat-sub">Faktury, objednávky, důležité</div>
+    </div>
+  </div>
+
+  <!-- Rychlé ovládání -->
+  <div class="card">
+    <h2 style="margin-top:0; font-size:1.1rem;">Rychlé akce</h2>
+    <div class="actions-bar" style="margin-bottom:0;">
+      <button class="btn-primary" onclick="runTask('/api/sync', {full: 'false'})" {% if not has_token %}disabled{% endif %}>
+        Rychlá synchronizace (nové)
+      </button>
+      <button onclick="runTask('/api/sync', {full: 'true'})" {% if not has_token %}disabled{% endif %}>
+        Kompletní sync (40k+)
+      </button>
+      <button class="btn-primary" onclick="runTask('/api/classify', {use_ai: 'true'})" {% if not has_synced %}disabled{% endif %}>
+        Roztřídit (Pravidla + AI)
+      </button>
+      <button onclick="runTask('/api/classify', {use_ai: 'false'})" {% if not has_synced %}disabled{% endif %}>
+        Roztřídit (jen pravidla)
+      </button>
+      <button class="btn-amber" onclick="runTask('/api/clean', {dry_run: 'true'})" {% if not has_classified %}disabled{% endif %}>
+        Dry-Run náhled úklidu
+      </button>
+      <button class="btn-red" onclick="confirmApply()" {% if not has_token or not has_classified %}disabled{% endif %}>
+        Spustit úklid v Gmailu
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0; font-size:1.1rem;">Rozpad podle kategorií a plánovaných akcí</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Kategorie</th>
+          <th>Plánovaná akce</th>
+          <th>Počet mailů</th>
+          <th>Velikost</th>
+          <th>Gmail štítek</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in stats.by_category %}
+        <tr>
+          <td><strong>{{ row.category }}</strong></td>
+          <td>
+            {% if row.planned_action == 'trash' %}
+              <span class="pill pill-trash">Přesunout do Koše</span>
+            {% elif row.planned_action == 'label_and_archive' %}
+              <span class="pill pill-archive">Štítek + Archivovat</span>
+            {% elif row.planned_action == 'protect' %}
+              <span class="pill pill-protect">Chránit v Inboxu</span>
+            {% else %}
+              <span class="pill">Bez akce</span>
+            {% endif %}
+          </td>
+          <td>{{ row.count }}</td>
+          <td>{{ (row.bytes / 1048576) | round(2) }} MB</td>
+          <td>
+            {% if row.category in rules_doc.categories %}
+              <code>{{ rules_doc.categories[row.category].gmail_label }}</code>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="color:var(--muted);">Zatím nejsou synchronizovány žádné zprávy.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0; font-size:1.1rem;">Největší zaplňovači schránky (Top odesílatelé)</h2>
+    <form method="get" action="/" class="search-row">
+      <input type="text" name="search" value="{{ search }}" placeholder="Hledat odesílatele nebo doménu..." style="max-width:340px;" />
+      <button type="submit">Filtrovat</button>
+      {% if search %}<a href="/" class="btn">Zrušit filtr</a>{% endif %}
+    </form>
+    <table>
+      <thead>
+        <tr>
+          <th>Odesílatel</th>
+          <th>Počet</th>
+          <th>Nepřečteno</th>
+          <th>Velikost</th>
+          <th>Odhlášení</th>
+          <th>Aktuální stav</th>
+          <th>Rychlé pravidlo (1 klik)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in senders %}
+        <tr>
+          <td>
+            <div><strong>{{ s.sender_name or s.sender_email }}</strong></div>
+            <div style="color:var(--muted); font-size:0.8rem;">{{ s.sender_email }} ({{ s.sender_domain }})</div>
+          </td>
+          <td><strong>{{ s.count }}</strong></td>
+          <td>{{ s.unread_count }}</td>
+          <td>{{ s.total_mb }} MB</td>
+          <td>{{ 'Ano' if s.unsubscribe_count > 0 else 'Ne' }}</td>
+          <td>
+            <span class="pill">{{ s.sample_category or 'UNCLASSIFIED' }}</span>
+          </td>
+          <td style="white-space:nowrap;">
+            <form method="post" action="/api/rules/sender" class="inline-form">
+              <input type="hidden" name="target" value="{{ s.sender_email }}" />
+              <input type="hidden" name="target_type" value="email" />
+              <input type="hidden" name="category" value="NEWSLETTERS" />
+              <input type="hidden" name="action" value="trash" />
+              <button type="submit" class="btn-red btn-sm">Koš</button>
+            </form>
+            <form method="post" action="/api/rules/sender" class="inline-form">
+              <input type="hidden" name="target" value="{{ s.sender_email }}" />
+              <input type="hidden" name="target_type" value="email" />
+              <input type="hidden" name="category" value="FINANCE" />
+              <input type="hidden" name="action" value="label_and_archive" />
+              <button type="submit" class="btn-primary btn-sm">Faktury/Archiv</button>
+            </form>
+            <form method="post" action="/api/rules/sender" class="inline-form">
+              <input type="hidden" name="target" value="{{ s.sender_email }}" />
+              <input type="hidden" name="target_type" value="email" />
+              <input type="hidden" name="category" value="PERSONAL_WORK" />
+              <input type="hidden" name="action" value="protect" />
+              <button type="submit" class="btn-green btn-sm">Chránit</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="color:var(--muted);">Žádní odesílatelé k zobrazení.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" id="filters">
+    <h2 style="margin-top:0; font-size:1.1rem;">Gmail filtry pro nejhorší spamery (budoucí maily)</h2>
+    <p style="color:var(--muted); margin-top:0;">
+      Filtr v Gmailu pošle <strong>budoucí</strong> maily od odesílatele rovnou do Koše (Gmail přes API nedovoluje filtr „do Spamu“),
+      i když aplikace neběží. Nabízí se jen odesílatelé, jejichž <strong>všechny</strong> maily jsou newslettery/notifikace
+      určené do Koše – kdo poslal aspoň jednu objednávku, fakturu nebo osobní zprávu, tu není.
+      Filtry zrušíš v Gmailu: Nastavení → Filtry a blokované adresy.
+    </p>
+    {% if not has_token %}
+      <p class="badge warn">Nejprve připoj Gmail účet.</p>
+    {% elif not filter_scope %}
+      <p>Aplikace zatím nemá oprávnění spravovat filtry. Po kliknutí se znovu přihlas a potvrď nové oprávnění
+        <em>„Spravovat základní nastavení pošty“</em>.</p>
+      <a href="/auth/login" class="btn btn-primary">Povolit filtry (znovu připojit Gmail)</a>
+    {% endif %}
+    {% if filter_error %}<p class="badge warn">{{ filter_error }}</p>{% endif %}
+    {% if filter_candidates %}
+    <form method="post" action="/api/filters/create">
+      <table>
+        <thead>
+          <tr>
+            <th><input type="checkbox" onclick="document.querySelectorAll('.flt-cb:not(:disabled)').forEach(c => c.checked = this.checked)" /></th>
+            <th>Odesílatel</th>
+            <th>Mailů celkem</th>
+            <th>Už v Koši</th>
+            <th>Filtr v Gmailu</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for c in filter_candidates %}
+          <tr>
+            <td><input type="checkbox" class="flt-cb" name="senders" value="{{ c.sender_email }}" {% if c.filter_target or not filter_scope %}disabled{% endif %} /></td>
+            <td>
+              <div><strong>{{ c.sender_name or c.sender_email }}</strong></div>
+              <div style="color:var(--muted); font-size:0.8rem;">{{ c.sender_email }}</div>
+            </td>
+            <td><strong>{{ c.count }}</strong></td>
+            <td>{{ c.trashed_count }}</td>
+            <td>{% if c.filter_target %}<span class="badge ok">Ano → {{ c.filter_target }}</span>{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <button type="submit" class="btn-red" {% if not filter_scope %}disabled{% endif %}
+        onclick="return confirm('Vytvořit v Gmailu filtry pro vybrané odesílatele? Jejich budoucí maily půjdou rovnou do Koše.');">
+        Vytvořit filtry pro vybrané
+      </button>
+    </form>
+    {% else %}
+      <p style="color:var(--muted);">Žádní vhodní odesílatelé (alespoň 5 mailů, všechny do Koše).</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0; font-size:1.1rem;">Ukázka roztříděných zpráv</h2>
+    <div class="tabs">
+      <a href="/?search={{ search }}" class="{{ 'active' if not selected_category else '' }}">Vše</a>
+      {% for cat in ['NEWSLETTERS', 'FINANCE', 'ORDERS', 'NOTIFICATIONS', 'PERSONAL_WORK', 'UNCLASSIFIED'] %}
+        <a href="/?category={{ cat }}&search={{ search }}" class="{{ 'active' if selected_category == cat else '' }}">{{ cat }}</a>
+      {% endfor %}
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>Odesílatel</th>
+          <th>Předmět</th>
+          <th>Kategorie</th>
+          <th>Akce</th>
+          <th>Důvod / Pravidlo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in messages %}
+        <tr>
+          <td style="max-width:220px; overflow:hidden; text-overflow:ellipsis;">{{ m.sender_email }}</td>
+          <td>
+            <div><strong>{{ m.subject or '(bez předmětu)' }}</strong></div>
+            <div style="color:var(--muted); font-size:0.78rem;">{{ m.snippet[:120] }}</div>
+          </td>
+          <td><span class="pill">{{ m.category or 'UNCLASSIFIED' }}</span></td>
+          <td>{{ m.planned_action or 'none' }}</td>
+          <td style="font-size:0.8rem; color:var(--muted);">
+            {{ m.matched_rule }}{% if m.ai_reason %} · {{ m.ai_reason }}{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="color:var(--muted);">Žádné zprávy v této kategorii.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0; font-size:1.1rem;">Historie běhů</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Režim</th>
+          <th>Začátek</th>
+          <th>Zpracováno</th>
+          <th>Do Koše</th>
+          <th>Archivováno</th>
+          <th>Chráněno</th>
+          <th>Chyby</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in stats.last_runs %}
+        <tr>
+          <td>#{{ r.id }}</td>
+          <td><span class="pill">{{ r.mode }}</span></td>
+          <td>{{ r.started_at[:19].replace('T', ' ') }}</td>
+          <td>{{ r.total_processed }}</td>
+          <td>{{ r.trashed_count }}</td>
+          <td>{{ r.archived_count }}</td>
+          <td>{{ r.protected_count }}</td>
+          <td>{{ r.error_count }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" style="color:var(--muted);">Zatím nebyl spuštěn žádný úklid.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function showNotice(id, kind, text) {
+  const el = document.getElementById(id);
+  el.className = 'notice ' + kind;
+  el.textContent = text;
+}
+
+function copyRedirectUri() {
+  const txt = document.getElementById('redirect-uri-text').textContent.trim();
+  navigator.clipboard.writeText(txt).then(() => {
+    showNotice('cred-notice', 'ok', 'Zkopírováno do schránky: ' + txt);
+  });
+}
+
+async function uploadCredentials(e) {
+  e.preventDefault();
+  const fd = new FormData();
+  const fileInput = document.getElementById('cred-file');
+  const textInput = document.getElementById('cred-text');
+  if (fileInput.files.length > 0) {
+    fd.append('file', fileInput.files[0]);
+  }
+  fd.append('credentials_json', textInput.value);
+
+  const res = await fetch('/api/setup/credentials', { method: 'POST', body: fd });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    showNotice('cred-notice', 'err', data.detail || 'Nepodařilo se uložit credentials.json');
+    return;
+  }
+  if (data.warning) {
+    showNotice('cred-notice', 'warn', 'Uloženo! ' + data.warning);
+    setTimeout(() => window.location.reload(), 2000);
+  } else {
+    showNotice('cred-notice', 'ok', 'Soubor credentials.json uložen! Nyní klikni na Připojit Google OAuth.');
+    setTimeout(() => window.location.reload(), 900);
+  }
+}
+
+async function disconnectGmail() {
+  if (!confirm('Opravdu odpojit aktuální Gmail účet (smaže se token.json)?')) return;
+  await fetch('/api/setup/disconnect', { method: 'POST' });
+  window.location.reload();
+}
+
+function toggleProviderFields() {
+  const p = document.getElementById('ai-provider').value;
+  document.getElementById('field-ollama').style.display = p === 'ollama' ? 'block' : 'none';
+  document.getElementById('field-gemini').style.display = p === 'gemini' ? 'block' : 'none';
+  document.getElementById('field-openai').style.display = p === 'openai' ? 'block' : 'none';
+}
+toggleProviderFields();
+
+async function saveSettings(e) {
+  e.preventDefault();
+  const body = new URLSearchParams({
+    ai_provider: document.getElementById('ai-provider').value,
+    ai_model: document.getElementById('ai-model').value,
+    gemini_api_key: document.getElementById('gemini-key').value,
+    openai_api_key: document.getElementById('openai-key').value,
+    openai_base_url: document.getElementById('openai-url').value,
+    ollama_base_url: document.getElementById('ollama-url').value,
+    auto_sync_cron: document.getElementById('auto-cron').value,
+    auto_clean_enabled: document.getElementById('auto-clean').checked ? 'true' : 'false',
+  });
+  const res = await fetch('/api/setup/settings', { method: 'POST', body });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    showNotice('settings-notice', 'err', data.detail || 'Chyba při ukládání nastavení.');
+    return;
+  }
+  showNotice('settings-notice', 'ok', 'Nastavení uloženo a aplikováno!');
+  setTimeout(() => window.location.reload(), 800);
+}
+
+async function testAI() {
+  const provider = document.getElementById('ai-provider').value;
+  const body = new URLSearchParams({
+    ai_provider: provider,
+    ollama_base_url: document.getElementById('ollama-url').value,
+    openai_base_url: document.getElementById('openai-url').value,
+  });
+  const res = await fetch('/api/setup/test-ai', { method: 'POST', body });
+  const data = await res.json().catch(() => ({}));
+  const modelsBox = document.getElementById('ollama-models-box');
+  modelsBox.style.display = 'none';
+  modelsBox.innerHTML = '';
+
+  if (!res.ok) {
+    showNotice('settings-notice', 'err', data.detail || 'Test AI selhal.');
+    return;
+  }
+  showNotice('settings-notice', 'ok', data.message || 'OK');
+  if (data.models && data.models.length > 0) {
+    modelsBox.style.display = 'flex';
+    modelsBox.style.flexWrap = 'wrap';
+    modelsBox.style.gap = '6px';
+    data.models.forEach(m => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-sm';
+      btn.textContent = m;
+      btn.onclick = () => { document.getElementById('ai-model').value = m; };
+      modelsBox.appendChild(btn);
+    });
+  }
+}
+
+async function runTask(url, params) {
+  const body = new URLSearchParams(params);
+  const res = await fetch(url, { method: 'POST', body });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    alert(data.detail || 'Požadavek selhal');
+    return;
+  }
+  pollStatus();
+}
+
+function confirmApply() {
+  const pendingTrash = document.getElementById('stat-trash').textContent;
+  const pendingArchive = document.getElementById('stat-archive').textContent;
+  if (confirm(`Opravdu aplikovat změny v Gmailu?\n- Do Koše: ${pendingTrash} mailů\n- Štítek + archiv: ${pendingArchive} mailů\n(Zprávy v Koši jdou v Gmailu 30 dní obnovit.)`)) {
+    runTask('/api/clean', { dry_run: 'false' });
+  }
+}
+
+let wasRunning = {{ 'true' if job.running else 'false' }};
+async function pollStatus() {
+  try {
+    const res = await fetch('/api/status');
+    const data = await res.json();
+    const job = data.job;
+    document.getElementById('job-msg').textContent = job.message;
+    const prog = document.getElementById('job-progress');
+    if (job.running && job.progress_total > 0) {
+      prog.textContent = `${job.progress_current} / ${job.progress_total}`;
+    } else {
+      prog.textContent = '';
+    }
+    if (job.last_result && !job.running) {
+      const box = document.getElementById('job-result');
+      box.style.display = 'block';
+      box.textContent = JSON.stringify(job.last_result, null, 2);
+    }
+    if (wasRunning && !job.running) {
+      wasRunning = false;
+      setTimeout(() => window.location.reload(), 800);
+      return;
+    }
+    wasRunning = job.running;
+    if (job.running) {
+      setTimeout(pollStatus, 1800);
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+if (wasRunning) {
+  setTimeout(pollStatus, 1500);
+}
+</script>
+</body>
+</html>

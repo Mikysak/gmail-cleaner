@@ -1,0 +1,24 @@
+# Gmail API & Auth
+google-api-python-client>=2.140.0
+google-auth>=2.30.0
+google-auth-oauthlib>=1.2.0
+google-auth-httplib2>=0.2.0
+
+# Web UI & API
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+jinja2>=3.1.4
+python-multipart>=0.0.9
+
+# Config, CLI & Scheduling
+pydantic>=2.8.0
+pydantic-settings>=2.4.0
+pyyaml>=6.0.2
+httpx>=0.27.0
+apscheduler>=3.10.4
+
+# Optional AI providers (lightweight REST via httpx, or SDKs)
+# Using httpx directly for Gemini / OpenAI / Ollama keeps the Docker image small, fast, and dependency-conflict-free!
+
+# Testing
+pytest>=8.0.0

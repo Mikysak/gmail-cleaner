@@ -1,0 +1,270 @@
+version: 1
+safety:
+  protect_starred: true
+  protect_important_label: true
+  protect_sent_by_me: true
+  protected_domains: []
+  protected_emails: []
+categories:
+  PERSONAL_WORK:
+    gmail_label: Clean/Osobní a pracovní
+    action: protect
+    description: Osobní konverzace, kolegové, rodina, přímá komunikace
+  FINANCE:
+    gmail_label: Clean/Faktury a finance
+    action: label_and_archive
+    description: Faktury, bankovní výpisy, účtenky, daňové doklady, platby
+  ORDERS:
+    gmail_label: Clean/Objednávky a zásilky
+    action: label_and_archive
+    description: Potvrzení objednávek z e-shopů, sledování zásilek, Zásilkovna, PPL,
+      DPD
+  NOTIFICATIONS:
+    gmail_label: Clean/Notifikace
+    action: trash_if_old
+    trash_after_days: 30
+    description: Automatické notifikace ze sociálních sítí, GitHubu, systémů a služeb
+  NEWSLETTERS:
+    gmail_label: Clean/Newslettery
+    action: trash
+    trash_after_days: 7
+    description: Marketingové promoakce, slevy, newslettery a hromadné rozesílky
+rules:
+- name: Ochrana důležitých a hvězdičkovaných
+  category: PERSONAL_WORK
+  action: protect
+  enabled: true
+  match:
+    match_mode: any
+    sender_domains: []
+    sender_emails: []
+    subject_keywords: []
+    snippet_keywords: []
+    any_gmail_labels:
+    - STARRED
+- name: 'Důležité: odeslané objednávky a zásilky (podle předmětu)'
+  category: ORDERS
+  action: protect
+  enabled: true
+  match:
+    match_mode: any
+    sender_domains: []
+    sender_emails: []
+    subject_keywords:
+    - byla odeslána
+    - byla odeslana
+    - bylo odesláno
+    - je na cestě
+    - na cestě k vám
+    - předána dopravci
+    - předána k doručení
+    - připravena k vyzvednutí
+    - čeká na vyzvednutí
+    - k vyzvednutí
+    - vaše zásilka
+    - zásilka č
+    - číslo zásilky
+    - sledování zásilky
+    - doručení zásilky
+    - zásilka bude doručena
+    - zásilka byla doručena
+    - potvrzení objednávky
+    - objednávka č
+    - vaše objednávka
+    - your order
+    - order confirmation
+    - has shipped
+    - has been shipped
+    - out for delivery
+    - was delivered
+    - tracking number
+    snippet_keywords: []
+    any_gmail_labels: []
+- name: 'Nabídky práce a pracovních pozic (podle předmětu)'
+  category: NEWSLETTERS
+  action: trash
+  trash_after_days: 0
+  enabled: true
+  match:
+    match_mode: any
+    sender_domains: []
+    sender_emails: []
+    subject_keywords:
+    - pracovní pozice
+    - pracovních pozic
+    - pracovní nabídk
+    - nabídka práce
+    - nabídky práce
+    - nabídek práce
+    - volná místa
+    - volné pozice
+    - nové pozice
+    - nová pozice
+    - pozice pro vás
+    - hledáme kolegu
+    - job alert
+    - jobs for you
+    - new jobs
+    - job recommendations
+    - is hiring
+    - are hiring
+    snippet_keywords: []
+    any_gmail_labels: []
+- name: 'Vlastní (email): no-reply@twitch.tv -> NEWSLETTERS'
+  category: NEWSLETTERS
+  action: trash
+  trash_after_days: 0
+  enabled: true
+  match:
+    match_mode: any
+    sender_domains: []
+    sender_emails:
+    - no-reply@twitch.tv
+    subject_keywords: []
+    snippet_keywords: []
+    any_gmail_labels: []
+- name: Banky, faktury a účetnictví
+  category: FINANCE
+  action: label_and_archive
+  enabled: true
+  match:
+    match_mode: any
+    sender_domains:
+    - csob.cz
+    - csas.cz
+    - kb.cz
+    - rb.cz
+    - fio.cz
+    - airbank.cz
+    - moneta.cz
+    - revolut.com
+    - wise.com
+    - paypal.com
+    - stripe.com
+    - fakturoid.cz
+    - idoklad.cz
+    sender_emails: []
+    subject_keywords:
+    - faktura
+    - daňový doklad
+    - výpis z účtu
+    - účetní doklad
+    - potvrzení platby
+    - invoice
+    - receipt
+    - payment confirmation
+    - billing statement
+    - bank statement
+    snippet_keywords: []
+    any_gmail_labels: []
+- name: Objednávky a dopravci
+  category: ORDERS
+  action: label_and_archive
+  enabled: true
+  match:
+    match_mode: any
+    sender_domains:
+    - zasilkovna.cz
+    - packeta.com
+    - ppl.cz
+    - dpd.cz
+    - gls-group.eu
+    - balikovna.cz
+    - ceskaposta.cz
+    sender_emails: []
+    subject_keywords:
+    - potvrzení objednávky
+    - vaše objednávka
+    - zásilka
+    - doručení
+    - sledování zásilky
+    - vyzvednutí
+    - order confirmation
+    - shipped
+    - tracking number
+    - delivery update
+    snippet_keywords: []
+    any_gmail_labels: []
+- name: Notifikace (GitHub, sociální sítě, systémy)
+  category: NOTIFICATIONS
+  action: trash_if_old
+  trash_after_days: 30
+  enabled: true
+  match:
+    match_mode: any
+    sender_domains:
+    - github.com
+    - gitlab.com
+    - linkedin.com
+    - facebookmail.com
+    - instagram.com
+    - x.com
+    - twitter.com
+    - discord.com
+    - slack.com
+    - atlassian.net
+    - jira.com
+    - notion.so
+    sender_emails: []
+    subject_keywords:
+    - security alert
+    - new sign-in
+    - přihlášení k účtu
+    - mentioned you
+    - pull request
+    snippet_keywords: []
+    any_gmail_labels:
+    - CATEGORY_SOCIAL
+- name: Gmail Promoakce a newslettery s odhlášením
+  category: NEWSLETTERS
+  action: trash
+  trash_after_days: 0
+  enabled: true
+  match:
+    match_mode: any
+    sender_domains: []
+    sender_emails: []
+    subject_keywords: []
+    snippet_keywords: []
+    any_gmail_labels:
+    - CATEGORY_PROMOTIONS
+- name: Newslettery (hlavička List-Unsubscribe + klíčová slova)
+  category: NEWSLETTERS
+  action: trash
+  trash_after_days: 0
+  enabled: true
+  match:
+    match_mode: any
+    sender_domains: []
+    sender_emails: []
+    subject_keywords:
+    - sleva
+    - akce
+    - výprodej
+    - novinky
+    - newsletter
+    - promo
+    - black friday
+    - nabídka
+    - kupón
+    - unsubscribe
+    - '% off'
+    - sale
+    - deal
+    - digest
+    snippet_keywords: []
+    any_gmail_labels: []
+    has_unsubscribe: true
+- name: Obecné hromadné rozesílky s List-Unsubscribe
+  category: NEWSLETTERS
+  action: trash_if_old
+  trash_after_days: 14
+  enabled: true
+  match:
+    match_mode: any
+    sender_domains: []
+    sender_emails: []
+    subject_keywords: []
+    snippet_keywords: []
+    any_gmail_labels: []
+    has_unsubscribe: true
